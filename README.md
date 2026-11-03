@@ -25,7 +25,7 @@
 |										 🪪 Name												|										🎯 Goals									| 🆙 Bonus	| 💯 Score	| 🌟 Outstanding	|
 |:---------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------:|:---------:|:---------:|:-----------------:|
 | [philosopher](https://github.com/Chahalor/40-to-home/tree/main/rank-3/Philosophers)			| The discovery of the multi threading and how fun it is							| yes		| 116		| 🌟 🌟 🌟			|
-| [miniShell](https://github.com/Chahalor/40-to-home/tree/main/rank-3/minishell)				| Creating our own shell															| yes		| 101		| 🌟 🔴 🔴			|
+| [miniShell](https://github.com/Chahalor/40-to-home/tree/main/rank-3/minishell)				| Creating our own C shell															| yes		| 101		| 🌟 🔴 🔴			|
 
 ## 🔅 Circle 4
 |										 🪪 Name												|										🎯 Goals									| 🆙 Bonus	| 💯 Score	| 🌟 Outstanding	|
@@ -44,7 +44,12 @@
 ## 🐚 Circle 6
 |										 🪪 Name												|										🎯 Goals									| 🆙 Bonus	| 💯 Score	| 🌟 Outstanding	|
 |:---------------------------------------------------------------------------------------------:|:---------------------------------------------------------------------------------:|:---------:|:---------:|:-----------------:|
-| [ft_transcendence](https://github.com/Chahalor/40-to-home/tree/main/rank-6/ft_transcendence)	| ???																				| ???		| ???		| 0					|
+| [ft_transcendence](https://github.com/Chahalor/40-to-home/tree/main/rank-6/ft_transcendence)	| Build a addition to the 42 coalisions system										| yes		| 125		| 🌟 🌟 🔴			|
+| [ft_resume](https://github.com/Chahalor/40-to-home/tree/main/rank-6/ft_resume)	| Create a resume for a scenariased interview													| none		| 100		| 0					|
+
+## Outer Core
+|										 🪪 Name												|										🎯 Goals									| 🆙 Bonus	| 💯 Score	| 🌟 Outstanding	|
+| [name](https://github.com/Chahalor/40-to-home/tree/main/outer-core/name)	| description																							| no		| ???		| . . .				|
 
 ## 🎽 Rushes
 |										 🪪 Name												|										🎯 Goals									| 💯 Score	| 🌟 Outstanding	|

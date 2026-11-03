@@ -25,3 +25,6 @@
 [submodule "rank-5/webServ"]
 	path = rank-5/webServ
 	url = git@github.com:40-to-steroide/webserv.git
+[submodule "rank-6/ft_trancendance/Infra"]
+	path = rank-6/ft_trancendance/Infra
+	url = git@github.com:RE-Loaded/Infra.git
