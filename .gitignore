@@ -58,5 +58,6 @@ run.sh
 .build
 .obj
 .bin
+.dev
 
 *.subject.pdf
