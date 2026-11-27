@@ -24,8 +24,8 @@ check-colleen: colleen
 	$(DIFF) Colleen.c colleen-$(SUFFIX)
 
 check-grace: grace
-	$(DIR_BUILD)/grace > grace-$(SUFFIX)
-	$(DIFF) Grace_kid.c grace-$(SUFFIX)
+	$(DIR_BUILD)/grace #> grace-$(SUFFIX)
+	$(DIFF) Grace_kid.c Grace.c
 
 check-sully: sully
 	@set -eu; \
@@ -50,6 +50,6 @@ check-sully: sully
 		echo "[OK] Sully COUNT=$$count"; \
 	done
 clean:
-	rm -rf $(DIR_BUILD) *-$(SUFFIX)
+	rm -rf $(DIR_BUILD) *-$(SUFFIX) Grace.c
 
 .PHONY: check-sully
