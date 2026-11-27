@@ -1,5 +1,4 @@
-DIR_C		?= ../C
-DIR_ASM		?= ../ASM
+
 DIR_BUILD	?= ../build
 SUFFIX		?= next.c
 DIFF		?= diff --color --report-identical-files
@@ -10,29 +9,29 @@ $(DIR_BUILD):
 	mkdir -p $(DIR_BUILD)
 
 colleen: $(DIR_BUILD)
-	cc -Werror -Wextra -Wall $(DIR_C)/Colleen.c -o $(DIR_BUILD)/colleen
+	cc -Werror -Wextra -Wall Colleen.c -o $(DIR_BUILD)/colleen
 
 grace: $(DIR_BUILD)
-	cc -Werror -Wextra -Wall $(DIR_C)/Grace_kid.c -o $(DIR_BUILD)/grace
+	cc -Werror -Wextra -Wall Grace_kid.c -o $(DIR_BUILD)/grace
 
 sully: $(DIR_BUILD)
-	cc -Werror -Wextra -Wall -g3 $(DIR_C)/Sully_X.c -o $(DIR_BUILD)/Sully
+	cc -Werror -Wextra -Wall -g3 Sully_X.c -o $(DIR_BUILD)/Sully
 
 check: check-colleen check-grace check-sully
 
 check-colleen: colleen
 	$(DIR_BUILD)/colleen > colleen-$(SUFFIX)
-	$(DIFF) $(DIR_C)/Colleen.c colleen-$(SUFFIX)
+	$(DIFF) Colleen.c colleen-$(SUFFIX)
 
 check-grace: grace
 	$(DIR_BUILD)/grace > grace-$(SUFFIX)
-	$(DIFF) $(DIR_C)/Grace_kid.c grace-$(SUFFIX)
+	$(DIFF) Grace_kid.c grace-$(SUFFIX)
 
 check-sully: sully
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT; \
-	cp "$(DIR_C)/Sully_X.c" "$$dir/Sully.c"; \
+	cp "Sully_X.c" "$$dir/Sully.c"; \
 	cd "$$dir"; \
 	for count in -1 0 1 5 10; do \
 		rm -f Sully_*; \
