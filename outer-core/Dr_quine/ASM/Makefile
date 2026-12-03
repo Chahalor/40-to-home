@@ -18,8 +18,8 @@ $(DIR_BUILD)/Colleen.o: Colleen.s | $(DIR_BUILD)
 	$(NASM) $(NASMFLAGS) $< -o $@
 
 grace: $(DIR_BUILD)
-	nasm -f elf64 Grace_kid.s -o $(DIR_BUILD)/Grace_kid.o
-	cc $(DIR_BUILD)/Grace_kid.o -o grace-asm
+	nasm -f elf64 Grace.s -o $(DIR_BUILD)/Grace.o
+	cc $(DIR_BUILD)/Grace.o -o $(DIR_BUILD)/grace-asm
 
 sully: $(DIR_BUILD)
 	nasm -f elf64 Sully_X.s -o $(DIR_BUILD)/Sully_X.o
@@ -32,8 +32,8 @@ check-colleen: colleen
 	$(DIFF) Colleen.s colleen-$(SUFFIX)
 
 check-grace: grace
-	$(DIR_BUILD)/grace-asm > grace-$(SUFFIX)
-	$(DIFF) Grace_kid.s grace-$(SUFFIX)
+	$(DIR_BUILD)/grace-asm
+	$(DIFF) Grace.s Grace_kid.s
 
 check-sully: sully
 	@set -eu; \
@@ -58,6 +58,6 @@ check-sully: sully
 		echo "[OK] Sully COUNT=$$count"; \
 	done
 clean:
-	rm -rf $(DIR_BUILD) *-$(SUFFIX)
+	rm -rf $(DIR_BUILD) *-$(SUFFIX) *_kid.*
 
 .PHONY: check-sully
