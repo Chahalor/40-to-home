@@ -1,0 +1,53 @@
+DIR_BUILD	?= ../build
+SUFFIX		?= next.s
+DIFF		?= diff --color --report-identical-files
+PY			?= python3
+
+_ := $(shell echo "---=== ASM ===---")
+
+all: check
+
+# colleen:
+# # 	$(PY) Colleen.py
+
+# grace:
+# # 	$(PY) Grace.py
+
+# sully:
+# # 	$(PY) Sully_X.py
+
+check: check-colleen check-grace check-sully
+
+check-colleen:
+	$(PY) Colleen.py | $(DIFF) Colleen.py -
+
+check-grace:
+	$(PY) Grace.py
+	$(DIFF) Grace.py Grace_kid.py
+
+check-sully: sully
+	@set -eu; \
+	dir=$$(mktemp -d); \
+	trap 'rm -rf "$$dir"' EXIT; \
+	cp "Sully_X.py" "$$dir/Sully.py.orig"; \
+	cd "$$dir"; \
+	for count in -1 0 1 5 10; do \
+		rm -rf Sully.py Sully_* __pycache__; \
+		sed -E 's/^i = -?[0-9]+$$/i = '"$$count"'/' Sully.py.orig > Sully.py; \
+		timeout 30s $(PY) Sully.py; \
+		i=$$count; \
+		while [ $$i -ge 0 ]; do \
+			test -f "Sully_$$i.py"; \
+			sed -E 's/^i = -?[0-9]+$$/i = '"$$i"'/' Sully.py \
+				| diff -u - "Sully_$$i.py"; \
+			i=$$((i - 1)); \
+		done; \
+		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
+			-eq "$$((count + 1))"; \
+		echo "[OK] Sully COUNT=$$count"; \
+	done
+
+clean:
+	rm -rf $(DIR_BUILD) *-$(SUFFIX) *_kid.*
+
+.PHONY: check-sully
