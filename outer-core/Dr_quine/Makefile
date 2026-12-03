@@ -12,6 +12,9 @@ all:
 	@echo "---=== Python ===---"
 	-@$(MAKE) -C $(DIR_PY)
 
+re:
+	$(MAKE) clean all
+
 %:
 	@echo "---=== C ===---"
 	-@$(MAKE) -C $(DIR_C) "$@"

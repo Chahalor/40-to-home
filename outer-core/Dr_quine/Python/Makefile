@@ -5,16 +5,17 @@ PY			?= python3
 
 _ := $(shell echo "---=== ASM ===---")
 
-all: check
+all:
+	@echo "nothing to build in python"
 
-# colleen:
-# # 	$(PY) Colleen.py
+colleen:
+	@echo "nothing to build in python"
 
-# grace:
-# # 	$(PY) Grace.py
+grace:
+	@echo "nothing to build in python"
 
-# sully:
-# # 	$(PY) Sully_X.py
+sully:
+	@echo "nothing to build in python"
 
 check: check-colleen check-grace check-sully
 
@@ -29,7 +30,7 @@ check-sully:
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT; \
-	cp "Sully_X.py" "$$dir/Sully.py.orig"; \
+	cp "Sully.py" "$$dir/Sully.py.orig"; \
 	cd "$$dir"; \
 	for count in -1 0 1 5 10; do \
 		rm -rf Sully.py Sully_* __pycache__; \

@@ -1,4 +1,4 @@
-DIR_BUILD	?= ../build
+DIR_BUILD	?= ../build/ASM
 SUFFIX		?= next.s
 DIFF		?= diff --color --report-identical-files
 NASM		:= nasm
@@ -11,9 +11,9 @@ all: colleen grace sully
 $(DIR_BUILD):
 	mkdir -p $(DIR_BUILD)
 
-colleen: $(DIR_BUILD)/colleen-asm
+colleen: $(DIR_BUILD)/colleen
 
-$(DIR_BUILD)/colleen-asm: $(DIR_BUILD)/Colleen.o
+$(DIR_BUILD)/colleen: $(DIR_BUILD)/Colleen.o
 	$(CC) $< -o $@
 
 $(DIR_BUILD)/Colleen.o: Colleen.s | $(DIR_BUILD)
@@ -21,20 +21,20 @@ $(DIR_BUILD)/Colleen.o: Colleen.s | $(DIR_BUILD)
 
 grace: $(DIR_BUILD)
 	nasm -f elf64 Grace.s -o $(DIR_BUILD)/Grace.o
-	cc $(DIR_BUILD)/Grace.o -o $(DIR_BUILD)/grace-asm
+	cc $(DIR_BUILD)/Grace.o -o $(DIR_BUILD)/grace
 
 sully: $(DIR_BUILD)
 	nasm -f elf64 Sully.s -o $(DIR_BUILD)/Sully.o
-	cc $(DIR_BUILD)/Sully.o -o $(DIR_BUILD)/Sully-asm
+	cc $(DIR_BUILD)/Sully.o -o $(DIR_BUILD)/Sully
 
 check: check-colleen check-grace check-sully
 
 check-colleen: colleen
-	$(DIR_BUILD)/colleen-asm > colleen-$(SUFFIX)
+	$(DIR_BUILD)/colleen > colleen-$(SUFFIX)
 	$(DIFF) Colleen.s colleen-$(SUFFIX)
 
 check-grace: grace
-	$(DIR_BUILD)/grace-asm
+	$(DIR_BUILD)/grace
 	$(DIFF) Grace.s Grace_kid.s
 
 check-sully: sully

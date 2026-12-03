@@ -1,5 +1,5 @@
 
-DIR_BUILD	?= ../build
+DIR_BUILD	?= ../build/C
 SUFFIX		?= next.c
 DIFF		?= diff --color --report-identical-files
 
@@ -36,21 +36,22 @@ check-sully: sully
 	cp "Sully.c" "$$dir/Sully.c"; \
 	cd "$$dir"; \
 	for count in -1 0 1 5 10; do \
-		rm -f Sully_*; \
-		gcc -Wall -Wextra -Werror -DCOUNT=$$count Sully.c -o Sully; \
+		rm -f Sully Sully_*; \
+		clang -Wall -Wextra -Werror -DCOUNT=$$count Sully.c -o Sully; \
 		timeout 30s ./Sully; \
 		i=$$count; \
 		while [ $$i -ge 0 ]; do \
 			test -f "Sully_$$i.c"; \
 			test -x "Sully_$$i"; \
-			sed -E '/^#[[:space:]]*define[[:space:]]+COUNT[[:space:]]+/s/-?[0-9]+$$/'"$$((i - 1))"'/' Sully.c \
+			sed -E 's/^(#[[:space:]]*define[[:space:]]+COUNT[[:space:]]+)-?[0-9]+$$/\1'"$$i"'/' Sully.c \
 				| diff -u - "Sully_$$i.c"; \
 			i=$$((i - 1)); \
 		done; \
 		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
-			-eq "$$((2 * (count + 1)))"; \
+			-eq "$$((count >= 0 ? 2 * (count + 1) : 0))"; \
 		echo "[OK] Sully COUNT=$$count"; \
 	done
+
 clean:
 	rm -rf $(DIR_BUILD) *-$(SUFFIX) Grace_kid.c
 
