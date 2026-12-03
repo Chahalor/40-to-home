@@ -3,6 +3,8 @@ DIR_BUILD	?= ../build
 SUFFIX		?= next.c
 DIFF		?= diff --color --report-identical-files
 
+_ := $(shell echo "---=== C ===---")
+
 all: colleen grace sully
 
 $(DIR_BUILD):
