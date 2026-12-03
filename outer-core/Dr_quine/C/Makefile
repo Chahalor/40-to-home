@@ -1,7 +1,7 @@
 
 DIR_BUILD	?= ../build/C
 SUFFIX		?= next.c
-DIFF		?= diff --color --report-identical-files
+DIFF		?= sh -c 'diff --color "$$1" "$$2" && printf "Files %s and %s are \033[32midentical\033[0m\n" "$$1" "$$2" || { printf "Files %s and %s are \033[31mnot identical\033[0m\n" "$$1" "$$2"; exit 1; }' --
 
 _ := $(shell echo "---=== C ===---")
 
@@ -23,11 +23,11 @@ check: check-colleen check-grace check-sully
 
 check-colleen: colleen
 	$(DIR_BUILD)/colleen > colleen-$(SUFFIX)
-	$(DIFF) Colleen.c colleen-$(SUFFIX)
+	@$(DIFF) Colleen.c colleen-$(SUFFIX)
 
 check-grace: grace
 	$(DIR_BUILD)/grace
-	$(DIFF) Grace.c Grace_kid.c
+	@$(DIFF) Grace.c Grace_kid.c
 
 check-sully: sully
 	@set -eu; \
@@ -49,7 +49,7 @@ check-sully: sully
 		done; \
 		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
 			-eq "$$((count >= 0 ? 2 * (count + 1) : 0))"; \
-		echo "[OK] Sully COUNT=$$count"; \
+		printf "[\033[32mOK\033[0m] Sully COUNT=%s\n" "$$count"; \
 	done
 
 clean:

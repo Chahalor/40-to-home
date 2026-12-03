@@ -1,6 +1,6 @@
 DIR_BUILD	?= ../build
 SUFFIX		?= next.s
-DIFF		?= diff --color --report-identical-files
+DIFF		?= sh -c 'diff --color "$$1" "$$2" && printf "Files %s and %s are \033[32midentical\033[0m\n" "$$1" "$$2" || { printf "Files %s and %s are \033[31mnot identical\033[0m\n" "$$1" "$$2"; exit 1; }' --
 PY			?= python3
 
 _ := $(shell echo "---=== ASM ===---")
@@ -20,11 +20,11 @@ sully:
 check: check-colleen check-grace check-sully
 
 check-colleen:
-	$(PY) Colleen.py | $(DIFF) Colleen.py -
+	@$(PY) Colleen.py | $(DIFF) Colleen.py -
 
 check-grace:
 	$(PY) Grace.py
-	$(DIFF) Grace.py Grace_kid.py
+	@$(DIFF) Grace.py Grace_kid.py
 
 check-sully:
 	@set -eu; \
@@ -45,7 +45,7 @@ check-sully:
 		done; \
 		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
 			-eq "$$((count > 0 ? count : 0))"; \
-		echo "[OK] Sully COUNT=$$count"; \
+		printf "[\033[32mOK\033[0m] Sully COUNT=%s\n" "$$count"; \
 	done
 
 clean:

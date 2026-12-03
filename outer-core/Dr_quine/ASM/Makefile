@@ -1,6 +1,6 @@
 DIR_BUILD	?= ../build/ASM
 SUFFIX		?= next.s
-DIFF		?= diff --color --report-identical-files
+DIFF		?= sh -c 'diff --color "$$1" "$$2" && printf "Files %s and %s are \033[32midentical\033[0m\n" "$$1" "$$2" || { printf "Files %s and %s are \033[31mnot identical\033[0m\n" "$$1" "$$2"; exit 1; }' --
 NASM		:= nasm
 NASMFLAGS	:= -f elf64
 
@@ -31,11 +31,11 @@ check: check-colleen check-grace check-sully
 
 check-colleen: colleen
 	$(DIR_BUILD)/colleen > colleen-$(SUFFIX)
-	$(DIFF) Colleen.s colleen-$(SUFFIX)
+	@$(DIFF) Colleen.s colleen-$(SUFFIX)
 
 check-grace: grace
 	$(DIR_BUILD)/grace
-	$(DIFF) Grace.s Grace_kid.s
+	@$(DIFF) Grace.s Grace_kid.s
 
 check-sully: sully
 	@set -eu; \
@@ -60,7 +60,7 @@ check-sully: sully
 		done; \
 		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
 			-eq "$$((3 * (count + 1)))"; \
-		echo "[OK] Sully COUNT=$$count"; \
+		printf "[\033[32mOK\033[0m] Sully COUNT=%s\n" "$$count"; \
 	done
 
 clean:
