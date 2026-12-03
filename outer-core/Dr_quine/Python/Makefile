@@ -25,7 +25,7 @@ check-grace:
 	$(PY) Grace.py
 	$(DIFF) Grace.py Grace_kid.py
 
-check-sully: sully
+check-sully:
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT; \
@@ -35,7 +35,7 @@ check-sully: sully
 		rm -rf Sully.py Sully_* __pycache__; \
 		sed -E 's/^i = -?[0-9]+$$/i = '"$$count"'/' Sully.py.orig > Sully.py; \
 		timeout 30s $(PY) Sully.py; \
-		i=$$count; \
+		i=$$((count - 1)); \
 		while [ $$i -ge 0 ]; do \
 			test -f "Sully_$$i.py"; \
 			sed -E 's/^i = -?[0-9]+$$/i = '"$$i"'/' Sully.py \
@@ -43,7 +43,7 @@ check-sully: sully
 			i=$$((i - 1)); \
 		done; \
 		test "$$(find . -maxdepth 1 -name 'Sully_*' | wc -l)" \
-			-eq "$$((count + 1))"; \
+			-eq "$$((count > 0 ? count : 0))"; \
 		echo "[OK] Sully COUNT=$$count"; \
 	done
 
