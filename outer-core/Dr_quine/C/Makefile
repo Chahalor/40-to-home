@@ -17,7 +17,7 @@ grace: $(DIR_BUILD)
 	cc -Werror -Wextra -Wall Grace.c -o $(DIR_BUILD)/grace
 
 sully: $(DIR_BUILD)
-	cc -Werror -Wextra -Wall -g3 Sully_X.c -o $(DIR_BUILD)/Sully
+	cc -Werror -Wextra -Wall -g3 Sully.c -o $(DIR_BUILD)/Sully
 
 check: check-colleen check-grace check-sully
 
@@ -33,7 +33,7 @@ check-sully: sully
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT; \
-	cp "Sully_X.c" "$$dir/Sully.c"; \
+	cp "Sully.c" "$$dir/Sully.c"; \
 	cd "$$dir"; \
 	for count in -1 0 1 5 10; do \
 		rm -f Sully_*; \

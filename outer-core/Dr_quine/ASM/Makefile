@@ -24,8 +24,8 @@ grace: $(DIR_BUILD)
 	cc $(DIR_BUILD)/Grace.o -o $(DIR_BUILD)/grace-asm
 
 sully: $(DIR_BUILD)
-	nasm -f elf64 Sully_X.s -o $(DIR_BUILD)/Sully_X.o
-	cc $(DIR_BUILD)/Sully_X.o -o $(DIR_BUILD)/Sully-asm
+	nasm -f elf64 Sully.s -o $(DIR_BUILD)/Sully.o
+	cc $(DIR_BUILD)/Sully.o -o $(DIR_BUILD)/Sully-asm
 
 check: check-colleen check-grace check-sully
 
@@ -41,7 +41,7 @@ check-sully: sully
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT; \
-	cp "Sully_X.s" "$$dir/Sully.s.orig"; \
+	cp "Sully.s" "$$dir/Sully.s.orig"; \
 	cd "$$dir"; \
 	for count in -1 0 1 5 10; do \
 		rm -f Sully Sully.o Sully.s Sully_*; \
