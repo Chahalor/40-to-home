@@ -3,4 +3,4 @@ build/
 Sully_*.c
 *-next.c
 *-next.s
-Grace.c
+*_kid.*

@@ -12,7 +12,7 @@ colleen: $(DIR_BUILD)
 	cc -Werror -Wextra -Wall Colleen.c -o $(DIR_BUILD)/colleen
 
 grace: $(DIR_BUILD)
-	cc -Werror -Wextra -Wall Grace_kid.c -o $(DIR_BUILD)/grace
+	cc -Werror -Wextra -Wall Grace.c -o $(DIR_BUILD)/grace
 
 sully: $(DIR_BUILD)
 	cc -Werror -Wextra -Wall -g3 Sully_X.c -o $(DIR_BUILD)/Sully
@@ -24,8 +24,8 @@ check-colleen: colleen
 	$(DIFF) Colleen.c colleen-$(SUFFIX)
 
 check-grace: grace
-	$(DIR_BUILD)/grace #> grace-$(SUFFIX)
-	$(DIFF) Grace_kid.c Grace.c
+	$(DIR_BUILD)/grace
+	$(DIFF) Grace.c Grace_kid.c
 
 check-sully: sully
 	@set -eu; \
@@ -50,6 +50,6 @@ check-sully: sully
 		echo "[OK] Sully COUNT=$$count"; \
 	done
 clean:
-	rm -rf $(DIR_BUILD) *-$(SUFFIX) Grace.c
+	rm -rf $(DIR_BUILD) *-$(SUFFIX) Grace_kid.c
 
 .PHONY: check-sully
