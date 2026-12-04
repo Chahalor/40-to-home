@@ -1,0 +1,104 @@
+// Header
+
+/* ----| Headers    |----- */
+	/* Standard */
+#include <string.h>
+
+	/* Internal */
+#include "spider.h"
+
+	/* External */
+#include <curl/curl.h>
+
+/* ----| Prototypes |----- */
+	//...
+
+/* ----| Internals  |----- */
+
+static void	setup_handle_(
+	CURL	*const curl
+)
+{
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+	curl_easy_setopt(curl, CURLOPT_USERAGENT, "spider/1.0");
+}
+
+static size_t	write_mem_cb(
+	char	*ptr,
+	size_t	size,
+	size_t	nmemb,
+	void	*ud
+)
+{
+	t_buffer	*buf = ud;
+	size_t		n = size * nmemb;
+	char		*tmp = mem_realloc(buf->data, buf->len + n + 1);
+
+	if (unlikely(!tmp))
+		return (0);
+
+	buf->data = tmp;
+	memcpy(buf->data + buf->len, ptr, n);
+	buf->len += n;
+	buf->data[buf->len] = '\0';
+	return (n);
+}
+
+/* ----| Public     |----- */
+
+CURL	*curl_setup()
+{
+	CURL	*curl;
+
+	if (unlikely(curl_global_init(0)))
+	{
+		perror("curl global init error");
+		return (NULL);
+	}
+
+	curl = curl_easy_init();
+	if (unlikely(!curl))
+	{
+		fprintf(stderr, "spider: curl_easy_init failed\n");
+		curl_global_cleanup();
+		return (NULL);
+	}
+
+	setup_handle_(curl);
+
+	return (curl);
+}
+
+char	*fetch_page(
+	CURL		*curl,
+	const char	*url,
+	char		**final_url
+)
+{
+	t_buffer	buf = {0};
+	CURLcode	res;
+	long		status = 0;
+	char		*ctype = NULL;
+	char		*eff = NULL;
+
+	curl_easy_setopt(curl, CURLOPT_URL, url);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_mem_cb);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buf);
+	res = curl_easy_perform(curl);
+	if (unlikely(res != CURLE_OK))
+	{
+		fprintf(stderr, "spider: %s: %s\n", url, curl_easy_strerror(res));
+		return (mem_free(buf.data), NULL);
+	}
+
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE, &ctype);
+	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL, &eff);
+	if (status != 200 || !ctype || strncmp(ctype, "text/html", 9) != 0)
+		return (mem_free(buf.data), NULL);
+
+	*final_url = mem_dup(eff, strlen(eff) + 1);
+	return (buf.data);
+}
