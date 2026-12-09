@@ -120,7 +120,11 @@ static int	extract_cli_(
 
 /* ----| Public     |----- */
 
-int	parse_cli(t_cli *const cli, const int ac, const char **av)
+int	parse_cli(
+	t_cli *const cli,
+	const int ac,
+	const char **av
+)
 {
 	t_args_parser	*parser_ = setup_cli_();
 	t_args_output	*result_;

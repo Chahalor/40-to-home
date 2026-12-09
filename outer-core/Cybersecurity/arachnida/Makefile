@@ -24,6 +24,17 @@ SPIDER_SRCS		:= \
 SPIDER_OBJS		:= $(SPIDER_SRCS:%.c=$(DIR_BUILD)/%.o)
 SPIDER_DEPS		:= $(SPIDER_OBJS:.o=.d)
 
+# ---------------- Scorpion ----------------
+SCORPION		:= scorpion
+SCORPION_DIR	:= src/Scorpion
+SCORPION_SRCS	:= \
+	$(SCORPION_DIR)/main.c \
+	$(SCORPION_DIR)/cli.c \
+	$(SCORPION_DIR)/exif.c \
+	$(SCORPION_DIR)/memory.c
+SCORPION_OBJS	:= $(SCORPION_SRCS:%.c=$(DIR_BUILD)/%.o)
+SCORPION_DEPS	:= $(SCORPION_OBJS:.o=.d)
+
 # ---------------- libcurl (locale, statique) ----------------
 CURL_VERSION	:= 8.11.1
 CURL_SRC		:= $(TP_DIR)/curl-$(CURL_VERSION)
@@ -70,12 +81,16 @@ INCLUDES		:= -I$(SPIDER_DIR) -I$(CURL_PREFIX)/include -I$(GENESIS_DIR)/include $
 #                                   Rules                                      #
 # ============================================================================ #
 
-all: $(SPIDER)
+all: $(SPIDER) $(SCORPION)
 
 # --- Link : objets, puis genesis, puis curl et ses dépendances (ordre important)
 #     curl-config est lu au moment du link, donc après l'installation de curl.
 $(SPIDER): $(SPIDER_OBJS) $(GENESIS_LIB) $(CURL_LIB) $(XML_LIB)
 	$(CC) $(SPIDER_OBJS) $(GENESIS_LIB) $$($(CURL_CONFIG) --static-libs) $(XML_LIBS) -o $@
+
+# --- Scorpion n'a besoin que de genesis
+$(SCORPION): $(SCORPION_OBJS) $(GENESIS_LIB)
+	$(CC) $(SCORPION_OBJS) $(GENESIS_LIB) -o $@
 
 # --- Compilation : les libs doivent exister avant (headers), sans forcer
 #     la recompilation à chaque fois (prérequis "order-only" après le |)
@@ -123,13 +138,13 @@ clean:
 	$(RM) $(DIR_BUILD)
 
 fclean: clean
-	$(RM) $(SPIDER)
+	$(RM) $(SPIDER) $(SCORPION)
 
 uninstall:
 	$(RM) $(CURL_PREFIX) $(GENESIS_DIR) $(XML_PREFIX)
 
 re: fclean all
 
--include $(SPIDER_DEPS)
+-include $(SPIDER_DEPS) $(SCORPION_DEPS)
 
 .PHONY: all install clean fclean uninstall re
