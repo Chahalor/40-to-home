@@ -17,7 +17,10 @@ SPIDER_DIR		:= src/Spider
 SPIDER_SRCS		:= \
 	$(SPIDER_DIR)/main.c \
 	$(SPIDER_DIR)/cli.c \
-	$(SPIDER_DIR)/curl.c
+	$(SPIDER_DIR)/curl.c \
+	$(SPIDER_DIR)/html.c \
+	$(SPIDER_DIR)/memory.c \
+	$(SPIDER_DIR)/states.c
 SPIDER_OBJS		:= $(SPIDER_SRCS:%.c=$(DIR_BUILD)/%.o)
 SPIDER_DEPS		:= $(SPIDER_OBJS:.o=.d)
 
@@ -38,13 +41,30 @@ CURL_CONF		= --prefix=$(CURL_PREFIX) --disable-shared --enable-static \
 				--without-librtmp --disable-ldap --disable-ldaps \
 				--disable-manual --disable-docs
 
+# ---------------- libxml2 (globale si dispo, sinon locale statique) ----------------
+XML_VERSION		:= 2.13.5
+XML_SRC			:= $(TP_DIR)/libxml2-$(XML_VERSION)
+XML_PREFIX		:= $(TP_DIR)/libxml2
+XML_CONF		:= --prefix=$(XML_PREFIX) --disable-shared --enable-static \
+				--without-python --without-zlib --without-lzma --without-icu
+
+ifeq ($(shell pkg-config --exists libxml-2.0 2>/dev/null && echo yes),yes)
+XML_LIB			:=
+XML_CFLAGS		:= $(shell pkg-config --cflags libxml-2.0)
+XML_LIBS		:= $(shell pkg-config --libs libxml-2.0)
+else
+XML_LIB			:= $(XML_PREFIX)/lib/libxml2.a
+XML_CFLAGS		:= -I$(XML_PREFIX)/include/libxml2
+XML_LIBS		= $$($(XML_PREFIX)/bin/xml2-config --libs)
+endif
+
 # ---------------- genesis ----------------
 GENESIS_URL		:= https://github.com/Chahalor/Genesis.git
 GENESIS_DIR		:= $(TP_DIR)/genesis
 GENESIS_LIB		:= $(GENESIS_DIR)/build/libgenesis.a
 
 # ---------------- Flags ----------------
-INCLUDES		:= -I$(SPIDER_DIR) -I$(CURL_PREFIX)/include -I$(GENESIS_DIR)/include
+INCLUDES		:= -I$(SPIDER_DIR) -I$(CURL_PREFIX)/include -I$(GENESIS_DIR)/include $(XML_CFLAGS)
 
 # ============================================================================ #
 #                                   Rules                                      #
@@ -54,17 +74,17 @@ all: $(SPIDER)
 
 # --- Link : objets, puis genesis, puis curl et ses dépendances (ordre important)
 #     curl-config est lu au moment du link, donc après l'installation de curl.
-$(SPIDER): $(SPIDER_OBJS) $(GENESIS_LIB) $(CURL_LIB)
-	$(CC) $(SPIDER_OBJS) $(GENESIS_LIB) $$($(CURL_CONFIG) --static-libs) -o $@
+$(SPIDER): $(SPIDER_OBJS) $(GENESIS_LIB) $(CURL_LIB) $(XML_LIB)
+	$(CC) $(SPIDER_OBJS) $(GENESIS_LIB) $$($(CURL_CONFIG) --static-libs) $(XML_LIBS) -o $@
 
 # --- Compilation : les libs doivent exister avant (headers), sans forcer
 #     la recompilation à chaque fois (prérequis "order-only" après le |)
-$(DIR_BUILD)/%.o: %.c | $(CURL_LIB) $(GENESIS_LIB)
+$(DIR_BUILD)/%.o: %.c | $(CURL_LIB) $(GENESIS_LIB) $(XML_LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 # --- Dépendances externes
-install: $(CURL_LIB) $(GENESIS_LIB)
+install: $(CURL_LIB) $(GENESIS_LIB) $(XML_LIB)
 
 $(CURL_LIB):
 	@mkdir -p $(TP_DIR)
@@ -77,6 +97,18 @@ $(CURL_LIB):
 	$(MAKE) -C $(CURL_SRC) install > /dev/null
 	$(RM) $(CURL_SRC)
 	@echo "libcurl installée dans $(CURL_PREFIX) ($(CURL_SSL))"
+
+$(XML_PREFIX)/lib/libxml2.a:
+	@mkdir -p $(TP_DIR)
+	@echo "Téléchargement de libxml2 $(XML_VERSION)..."
+	curl -fsSL https://download.gnome.org/sources/libxml2/$(basename $(XML_VERSION))/libxml2-$(XML_VERSION).tar.xz -o $(TP_DIR)/libxml2.tar.xz
+	tar -xJf $(TP_DIR)/libxml2.tar.xz -C $(TP_DIR)
+	rm -f $(TP_DIR)/libxml2.tar.xz
+	cd $(XML_SRC) && ./configure $(XML_CONF) > /dev/null
+	$(MAKE) -C $(XML_SRC) -j4 > /dev/null
+	$(MAKE) -C $(XML_SRC) install > /dev/null
+	$(RM) $(XML_SRC)
+	@echo "libxml2 installée dans $(XML_PREFIX)"
 
 $(GENESIS_DIR):
 	@mkdir -p $(TP_DIR)
@@ -94,7 +126,7 @@ fclean: clean
 	$(RM) $(SPIDER)
 
 uninstall:
-	$(RM) $(CURL_PREFIX) $(GENESIS_DIR)
+	$(RM) $(CURL_PREFIX) $(GENESIS_DIR) $(XML_PREFIX)
 
 re: fclean all
 

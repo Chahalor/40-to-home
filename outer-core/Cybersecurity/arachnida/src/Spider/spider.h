@@ -11,11 +11,13 @@
 # include <stdio.h>
 # include <errno.h>
 # include <stdlib.h>
+# include <string.h> 
 
 /* -----| Globals   |----- */
 # include <curl/curl.h>
 # include <genesis/standards/lib_standards.h>
 # include <genesis/memory.h>
+# include <genesis/types.h>
 
 /* -----| Internals |----- */
 	//...
@@ -27,8 +29,8 @@
 /*                                 Macros                                     */
 /* ************************************************************************** */
 
-# define	likely(cond)	__builtin_expect ((cond), 1)
-# define	unlikely(cond)	__builtin_expect ((cond), 0)
+# define	likely(cond)	__builtin_expect (!!(cond), 1)
+# define	unlikely(cond)	__builtin_expect (!!(cond), 0)
 
 /* ************************************************************************** */
 /*                                 Typedefs                                   */
@@ -45,6 +47,8 @@ typedef unsigned char	t_uchar;
 /* -----| Structs   |----- */
 typedef struct s_cli	t_cli;
 typedef struct s_buffer	t_buffer;
+typedef struct s_page	t_page;
+typedef struct s_spider	t_spider;
 
 /* ************************************************************************** */
 /*                                 Enums                                      */
@@ -75,6 +79,22 @@ struct s_buffer
 	size_t	len;
 };
 
+struct s_page
+{
+	char	*url;
+	char	*content;
+	uint	depth;
+};
+
+struct s_spider
+{
+	t_cli			config;
+	CURL			*curl;
+	Array(t_page)	pages;		// all pages and the depth
+	Array(char *)	imgs;		// all urls to the images
+	Array(char *)	targets;	//
+};
+
 /* ************************************************************************** */
 /*                                 Prototypes                                 */
 /* ************************************************************************** */
@@ -91,6 +111,49 @@ char	*fetch_page(
 	CURL		*curl,
 	const char	*url,
 	char		**final_url
+);
+
+t_buffer	*fetch_image(
+	CURL		*curl,
+	const char	*url,
+	char		**final_url
+);
+
+int	array_add(
+	void	*array,
+	void	*elt
+);
+
+// returns -1 if elt is already in the array (elt is then not stored)
+int	array_safe_add(
+	void	*ptr,
+	void	*elt,
+	int		(*cmp)(const void *, const void *)
+);
+
+int	array_rm(
+	void			*array,
+	const size_t	idx
+);
+
+void	array_free(
+	void	*ptr
+);
+
+int	writes_images(
+	t_spider	*spider
+);
+
+t_spider	*get_spider(void);
+
+t_spider	*set_spider(
+	t_spider	*spider
+);
+
+int	html_parse(
+	t_page		*const	page,
+	t_spider	*const	spider,
+	const bool			get_recursive
 );
 
 #endif //!SPIDER_H

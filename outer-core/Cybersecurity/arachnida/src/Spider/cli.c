@@ -56,7 +56,7 @@ static char	*get_opt_value_(
 
 	val = args_output_option_get_param(o, param, &n);
 	if (val && n == 1)
-		copy = mem_dup(val, strlen(val));
+		copy = mem_dup(val, strlen(val) + 1);
 	mem_free(val);
 	return (copy);
 }

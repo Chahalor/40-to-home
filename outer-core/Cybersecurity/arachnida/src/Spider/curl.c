@@ -46,6 +46,28 @@ static size_t	write_mem_cb(
 	return (n);
 }
 
+static CURLcode	fetch(
+	CURL		*curl,
+	const char	*url,
+	t_buffer	*buf
+)
+{
+	CURLcode	res;
+
+	curl_easy_setopt(curl, CURLOPT_URL, url);
+	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_mem_cb);
+	curl_easy_setopt(curl, CURLOPT_WRITEDATA, buf);
+	res = curl_easy_perform(curl);
+	if (unlikely(res != CURLE_OK))
+	{
+		fprintf(stderr, "spider: %s: %s\n", url, curl_easy_strerror(res));
+		mem_free(buf->data);
+		*buf = (t_buffer){0};
+	}
+
+	return (res);
+}
+
 /* ----| Public     |----- */
 
 CURL	*curl_setup()
@@ -83,22 +105,50 @@ char	*fetch_page(
 	char		*ctype = NULL;
 	char		*eff = NULL;
 
-	curl_easy_setopt(curl, CURLOPT_URL, url);
-	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_mem_cb);
-	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &buf);
-	res = curl_easy_perform(curl);
-	if (unlikely(res != CURLE_OK))
-	{
-		fprintf(stderr, "spider: %s: %s\n", url, curl_easy_strerror(res));
-		return (mem_free(buf.data), NULL);
-	}
+	res = fetch(curl, url, &buf);
+	(void)res;
 
-	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
-	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE, &ctype);
-	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL, &eff);
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE,	&status);
+	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE,	&ctype);
+	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL,	&eff);
+	if (get_spider()->config.verbose)
+		printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
 	if (status != 200 || !ctype || strncmp(ctype, "text/html", 9) != 0)
 		return (mem_free(buf.data), NULL);
 
 	*final_url = mem_dup(eff, strlen(eff) + 1);
 	return (buf.data);
+}
+
+
+t_buffer	*fetch_image(
+	CURL		*curl,
+	const char	*url,
+	char		**final_url
+)
+{
+	t_buffer		*buf = NULL;
+	CURLcode		res;
+	long			status = 0;
+	char			*ctype = NULL;
+	char			*eff = NULL;
+
+	buf = mem_alloc(sizeof(*buf));
+	if (unlikely(!buf))
+		return (NULL);
+	*buf = (t_buffer){0};
+
+	res = fetch(curl, url, buf);
+	(void)res;
+
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE,	&status);
+	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE,	&ctype);
+	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL,	&eff);
+	if (get_spider()->config.verbose)
+		printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
+	if (status != 200)
+		return (mem_free(buf->data), NULL);
+
+	*final_url = mem_dup(eff, strlen(eff) + 1);
+	return (buf);
 }
