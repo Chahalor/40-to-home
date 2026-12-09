@@ -5,7 +5,7 @@ MAKEFLAGS		+= --no-print-directory
 # ============================================================================ #
 
 CC				:= cc
-CFLAGS			:= -Wall -Wextra -Werror -MMD -MP
+CFLAGS			:= -Wall -Wextra -Werror -MMD -MP -g3
 RM				:= rm -rf
 
 DIR_BUILD		:= build

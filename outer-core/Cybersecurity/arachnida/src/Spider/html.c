@@ -140,6 +140,4 @@ int	html_parse(
 	xmlXPathFreeContext(ctx);
 	xmlFreeDoc(doc);
 	return (0);
-	// parse the html file and get all the images urls
-	// if get_recursive = true -> also get the sub_pages urls
 }

@@ -37,6 +37,8 @@ static t_args_parser	*setup_cli_(void)
 		args_param_specs_require, param_type_str);
 	args_parser_add_param(parser_, "url", "the url to crawl",
 		args_param_specs_require, param_type_str);
+	args_parser_add_option(parser_, "verbose", 0, "display debug information", 0);
+
 	return (parser_);
 }
 
@@ -97,7 +99,7 @@ static int	extract_cli_(
 	if (args_has_option(out, "path") == 1)
 		cli->dir_output = get_opt_value_(out, "path", "path");
 	else
-		cli->dir_output = strdup("./data/");
+		cli->dir_output = mem_dup("./data/", sizeof("./data/"));
 
 	if (unlikely(!cli->dir_output))
 		return (fprintf(stderr, "Error: -p/--path takes one valid path\n"), EINVAL);
@@ -106,8 +108,11 @@ static int	extract_cli_(
 	if (!val || n != 1)
 		return (mem_free(val), fprintf(stderr, "Error: there must be exactly one url\n"), EINVAL);
 
-	cli->url = strdup(val);
-	mem_free(val);
+	cli->verbose = args_has_option(out, "verbose");
+
+	cli->url = val;
+	// cli->url = mem_dup(val, strlen(val) + 1);
+	// mem_free(val);
 	if (!cli->url)
 		return (perror("Error"), ENOMEM);
 	return (0);

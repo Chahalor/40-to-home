@@ -153,6 +153,9 @@ int	writes_images(
 		if (unlikely(!buf))
 			continue;
 
+		if (spider->config.verbose)
+			printf(" - WRITE %zuo -> " GENESIS_BLUE "%s" GENESIS_RESET "\n", buf->len, path);
+
 		write_image(buf, path);
 		mem_free(buf->data);
 		mem_free(buf);

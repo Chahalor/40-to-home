@@ -15,6 +15,36 @@
 
 /* ----| Internals  |----- */
 
+const char	*status_to_color(
+	const long status
+)
+{
+	if (status >= 500)
+		return (GENESIS_RED);
+	if (status >= 400)
+		return (GENESIS_ORANGE);
+	if (status >= 300)
+		return (GENESIS_YELLOW);
+	if (status >= 200)
+		return (GENESIS_GREEN);
+	if (status >= 100)
+		return (GENESIS_CYAN);
+	return (GENESIS_GREY);
+}
+
+static void	print_request(
+	const char	*method,
+	const char	*url,
+	const long	status,
+	const char	*ctype
+)
+{
+	printf(" - " GENESIS_BRIGHT_GREEN "%s" GENESIS_BRIGHT_BLUE" %s " GENESIS_RESET "-> %s%ld" GENESIS_RESET,
+		method, url, status_to_color(status), status);
+	if (ctype)
+		printf(" | %s\n", ctype);
+}
+
 static void	setup_handle_(
 	CURL	*const curl
 )
@@ -112,7 +142,8 @@ char	*fetch_page(
 	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE,	&ctype);
 	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL,	&eff);
 	if (get_spider()->config.verbose)
-		printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
+		print_request("GET", url, status, ctype);
+		// printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
 	if (status != 200 || !ctype || strncmp(ctype, "text/html", 9) != 0)
 		return (mem_free(buf.data), NULL);
 
@@ -145,7 +176,8 @@ t_buffer	*fetch_image(
 	curl_easy_getinfo(curl, CURLINFO_CONTENT_TYPE,	&ctype);
 	curl_easy_getinfo(curl, CURLINFO_EFFECTIVE_URL,	&eff);
 	if (get_spider()->config.verbose)
-		printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
+		print_request("GET", url, status, ctype);
+		// printf(" - GET %s -> %ld | %s\n", url, status, ctype ? ctype : "");
 	if (status != 200)
 		return (mem_free(buf->data), NULL);
 

@@ -61,6 +61,15 @@ static int	full_fetch(
 			}
 			this = (t_page){.content = s, .depth = depth, .url = final};
 			html_parse(&this, spider, depth < limit);
+
+			writes_images(spider);
+			for (size_t i = 0; i < spider->imgs.length; i++)
+			{
+				xmlFree(spider->imgs.data[i]);
+				spider->imgs.data[i] = NULL;
+			}
+			spider->imgs.length = 0;
+
 			mem_free(s);
 			mem_free(final);
 		}
@@ -103,13 +112,11 @@ int main(int argc, char const *argv[])
 		goto end;
 
 
-	err = writes_images(&spider);
+	// err = writes_images(&spider);
 
 end:
 	for (size_t i = 0; i < spider.targets.length; i++)
 		xmlFree(spider.targets.data[i]);
-	for (size_t i = 0; i < spider.imgs.length; i++)
-		xmlFree(spider.imgs.data[i]);
 	array_free(&spider.targets);
 	array_free(&spider.imgs);
 	curl_easy_cleanup(curl);

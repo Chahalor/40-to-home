@@ -18,6 +18,7 @@
 # include <genesis/standards/lib_standards.h>
 # include <genesis/memory.h>
 # include <genesis/types.h>
+#include <genesis/standards/formating.h>
 
 /* -----| Internals |----- */
 	//...
