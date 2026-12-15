@@ -31,6 +31,10 @@ SCORPION_SRCS	:= \
 	$(SCORPION_DIR)/main.c \
 	$(SCORPION_DIR)/cli.c \
 	$(SCORPION_DIR)/exif.c \
+	$(SCORPION_DIR)/print.c \
+	$(SCORPION_DIR)/write.c \
+	$(SCORPION_DIR)/edit.c \
+	$(SCORPION_DIR)/tags.c \
 	$(SCORPION_DIR)/memory.c
 SCORPION_OBJS	:= $(SCORPION_SRCS:%.c=$(DIR_BUILD)/%.o)
 SCORPION_DEPS	:= $(SCORPION_OBJS:.o=.d)
@@ -97,6 +101,21 @@ $(SCORPION): $(SCORPION_OBJS) $(GENESIS_LIB)
 $(DIR_BUILD)/%.o: %.c | $(CURL_LIB) $(GENESIS_LIB) $(XML_LIB)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
+
+# --- tags.c est généré par gperf ET versionné : il n'est régénéré que si
+#     tags.gperf a changé (nouveau tag). Sans gperf (ex. après un clone, où les
+#     dates des fichiers sont quelconques), la version commitée est gardée.
+$(SCORPION_DIR)/tags.c: $(SCORPION_DIR)/tags.gperf
+	@if command -v gperf > /dev/null 2>&1; then \
+		echo "gperf $< -> $@"; \
+		gperf --output-file=$@ $<; \
+	elif [ -f $@ ]; then \
+		echo "warning: gperf absent, $@ commité utilisé tel quel" >&2; \
+		touch $@; \
+	else \
+		echo "error: gperf est nécessaire pour générer $@" >&2; \
+		exit 1; \
+	fi
 
 # --- Dépendances externes
 install: $(CURL_LIB) $(GENESIS_LIB) $(XML_LIB)

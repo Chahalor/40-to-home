@@ -1,0 +1,69 @@
+%{
+// Tags supported by scorpion: name -> (tag, IFD, how it is stored in t_exif),
+// with a perfect hash.
+// tags.c is GENERATED from this file and committed: after adding a tag here
+// (and its case in exif.c), run `make` with gperf installed and commit tags.c.
+#include "scorpion.h"
+%}
+%language=ANSI-C
+%struct-type
+%omit-struct-type
+%readonly-tables
+%global-table
+%ignore-case
+%compare-strncmp
+%define lookup-function-name	exif_tag_lookup
+%define hash-function-name		exif_tag_hash
+%define initializer-suffix		,0,IFD_MAIN,K_ASCII,0,0
+struct s_tag_def;
+%%
+ImageDescription,	0x010E,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, description),			0
+Make,				0x010F,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, make),					0
+Model,				0x0110,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, model),				0
+Orientation,		0x0112,	IFD_MAIN,	K_U16,			offsetof(t_exif, orientation),			EXIF_HAS_ORIENTATION
+Software,			0x0131,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, software),				0
+DateTime,			0x0132,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, datetime),				0
+Artist,				0x013B,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, artist),				0
+Copyright,			0x8298,	IFD_MAIN,	K_ASCII,		offsetof(t_exif, copyright),			0
+ExposureTime,		0x829A,	IFD_EXIF,	K_RATIONAL,		offsetof(t_exif, exposure_time),		EXIF_HAS_EXPOSURE_TIME
+FNumber,			0x829D,	IFD_EXIF,	K_RATIONAL,		offsetof(t_exif, fnumber),				EXIF_HAS_FNUMBER
+ExposureProgram,	0x8822,	IFD_EXIF,	K_U16,			offsetof(t_exif, exposure_program),		EXIF_HAS_EXPOSURE_PROGRAM
+ISO,				0x8827,	IFD_EXIF,	K_U16,			offsetof(t_exif, iso),					EXIF_HAS_ISO
+DateTimeOriginal,	0x9003,	IFD_EXIF,	K_ASCII,		offsetof(t_exif, date_time_original),	0
+OffsetTimeOriginal,	0x9011,	IFD_EXIF,	K_ASCII,		offsetof(t_exif, offset_time_original),	0
+ExposureBias,		0x9204,	IFD_EXIF,	K_SRATIONAL,	offsetof(t_exif, exposure_bias),		EXIF_HAS_EXPOSURE_BIAS
+MeteringMode,		0x9207,	IFD_EXIF,	K_U16,			offsetof(t_exif, metering_mode),		EXIF_HAS_METERING_MODE
+Flash,				0x9209,	IFD_EXIF,	K_U16,			offsetof(t_exif, flash),				EXIF_HAS_FLASH
+FocalLength,		0x920A,	IFD_EXIF,	K_RATIONAL,		offsetof(t_exif, focal_length),			EXIF_HAS_FOCAL_LENGTH
+PixelXDimension,	0xA002,	IFD_EXIF,	K_U32,			offsetof(t_exif, pixel_x_dim),			EXIF_HAS_PIXEL_X_DIM
+PixelYDimension,	0xA003,	IFD_EXIF,	K_U32,			offsetof(t_exif, pixel_y_dim),			EXIF_HAS_PIXEL_Y_DIM
+FocalLength35mm,	0xA405,	IFD_EXIF,	K_U16,			offsetof(t_exif, focal_length_35mm),	EXIF_HAS_FOCAL_LENGTH_35MM
+LensModel,			0xA434,	IFD_EXIF,	K_ASCII,		offsetof(t_exif, lens_model),			0
+GPSLatitudeRef,		0x0001,	IFD_GPS,	K_GPS_REF,		offsetof(t_exif, latitude),				EXIF_HAS_LATITUDE_REF
+GPSLatitude,		0x0002,	IFD_GPS,	K_GPS_COORD,	offsetof(t_exif, latitude),				EXIF_HAS_LATITUDE
+GPSLongitudeRef,	0x0003,	IFD_GPS,	K_GPS_REF,		offsetof(t_exif, longitude),			EXIF_HAS_LONGITUDE_REF
+GPSLongitude,		0x0004,	IFD_GPS,	K_GPS_COORD,	offsetof(t_exif, longitude),			EXIF_HAS_LONGITUDE
+GPSAltitudeRef,		0x0005,	IFD_GPS,	K_U8,			offsetof(t_exif, altitude_ref),			EXIF_HAS_ALTITUDE_REF
+GPSAltitude,		0x0006,	IFD_GPS,	K_RATIONAL,		offsetof(t_exif, altitude),				EXIF_HAS_ALTITUDE
+GPSTimeStamp,		0x0007,	IFD_GPS,	K_GPS_TIME,		offsetof(t_exif, gps_time),				EXIF_HAS_GPS_TIME
+GPSDateStamp,		0x001D,	IFD_GPS,	K_ASCII,		offsetof(t_exif, gps_date),				0
+%%
+// supported tag of a tag number (opcode given on the command line), or NULL
+const t_tag_def	*exif_tag_by_id(
+	const uint16_t	tag
+)
+{
+	for (size_t i = 0; i < sizeof(wordlist) / sizeof(*wordlist); i++)
+		if (wordlist[i].name[0] && wordlist[i].tag == tag)
+			return (&wordlist[i]);
+	return (NULL);
+}
+
+// the whole table, to walk it (slots with an empty name are holes of the hash)
+const t_tag_def	*exif_tags(
+	size_t	*count
+)
+{
+	*count = sizeof(wordlist) / sizeof(*wordlist);
+	return (wordlist);
+}

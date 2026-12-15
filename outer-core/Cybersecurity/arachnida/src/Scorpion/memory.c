@@ -72,13 +72,13 @@ int	array_rm(
 {
 	t_temp	*array = (t_temp *)ptr;
 
-	if (idx > array->length)
+	if (idx >= array->length)
 		return (0);
-	else if (idx > array->capacity)
-		return (EOVERFLOW);
 
-	if (array->length - idx > 0)
-		memmove(&array->data[idx], &array->data[idx + 1], array->length - idx * sizeof(void *));
+	// the element itself is not freed: the caller owns it
+	memmove(&array->data[idx], &array->data[idx + 1],
+		(array->length - idx - 1) * sizeof(void *));
+	array->length--;
 	return (0);
 }
 
