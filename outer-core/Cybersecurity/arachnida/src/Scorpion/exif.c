@@ -102,7 +102,7 @@ static t_tiff	*load_exif_jpeg(
 				return (result);
 			}
 
-			mem_free(result);	// another APP1 (XMP...): keep looking
+			mem_free(result);
 			result = NULL;
 			continue;
 		}
@@ -260,7 +260,6 @@ static void	set_gps_coord(
 	c->second = get_rational(tiff, e, 2);
 }
 
-// keep a tag scorpion does not decode, so it can be printed and written back
 static void	add_unknown(
 	const t_entry	*e,
 	t_exif			*result,
@@ -521,8 +520,6 @@ static void	handle_entry(
 	else if (kind == IFD_GPS)
 		handle_entry_gps(e, tiff, result, depth);
 
-	// nothing decoded it (unknown tag, or known tag with an unexpected type):
-	// keep it raw so it is printed and written back instead of being lost
 	if (memcmp(&before, result, sizeof(before)) == 0
 		&& !(kind == IFD_MAIN && (e->tag == 0x8769 || e->tag == 0x8825)))
 		add_unknown(e, result, kind);
@@ -617,6 +614,7 @@ void	exif_free(
 {
 	if (!exif)
 		return ;
+
 	mem_free(exif->make);
 	mem_free(exif->model);
 	mem_free(exif->description);
@@ -637,7 +635,6 @@ void	exif_free(
 	mem_free(exif);
 }
 
-// memcmp() == 0 when the file starts with the magic
 # define MATCH(buff, magic) (memcmp(buff, magic, (sizeof(magic) - 1)) == 0)
 t_exif	*load_exif(
 	const char	*filename
@@ -698,5 +695,3 @@ int	exif_view(
 	exif_free(exif);
 	return (0);
 }
-
-// exif_edit / exif_delete: see edit.c

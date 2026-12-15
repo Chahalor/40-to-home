@@ -28,8 +28,8 @@ typedef struct s_out
 	uint16_t		type;
 	uint32_t		count;
 	size_t			size;
-	const uint8_t	*ext;		// value stored elsewhere (string, unknown raw bytes)
-	uint8_t			inl[24];	// value encoded here otherwise (3 rationals max)
+	const uint8_t	*ext;
+	uint8_t			inl[24];
 }	t_out;
 
 typedef struct s_ifd_out
@@ -75,13 +75,12 @@ static uint32_t	be32(
 	return ((uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]);
 }
 
-// the returned entry is only valid until the next add_()
 static t_out	*add_(
-	t_builder		*b,
+	t_builder			*b,
 	const enum e_ifd	kind,
-	const uint16_t	tag,
-	const uint16_t	type,
-	const uint32_t	count
+	const uint16_t		tag,
+	const uint16_t		type,
+	const uint32_t		count
 )
 {
 	t_ifd_out	*ifd = &b->ifd[kind];
@@ -89,46 +88,65 @@ static t_out	*add_(
 
 	if (b->err)
 		return (NULL);
+
 	if (ifd->n == ifd->cap)
 	{
 		o = mem_realloc(ifd->e, (ifd->cap + 32) * sizeof(t_out));
 		if (unlikely(!o))
 			return (b->err = ENOMEM, NULL);
+
 		ifd->e = o;
 		ifd->cap += 32;
 	}
 	o = &ifd->e[ifd->n++];
-	*o = (t_out){.tag = tag, .type = type, .count = count,
-		.size = (size_t)count * g_size[type]};
+	*o = (t_out){
+		.tag = tag,
+		.type = type,
+		.count = count,
+		.size = (size_t)count * g_size[type]
+	};
 	return (o);
 }
 
 static void	add_ascii(
-	t_builder *b, const enum e_ifd k, const uint16_t tag, const char *s)
+	t_builder			*b,
+	const enum e_ifd	k,
+	const uint16_t		tag,
+	const char			*s
+)
 {
 	t_out	*o;
 
 	if (s && (o = add_(b, k, tag, 2, (uint32_t)strlen(s) + 1)))
-		o->ext = (const uint8_t *)s;	// the '\0' is written too
+		o->ext = (const uint8_t *)s;
 }
 
 static void	add_ref(
-	t_builder *b, const enum e_ifd k, const uint16_t tag, const char ref)
+	t_builder			*b,
+	const enum e_ifd	k,
+	const uint16_t		tag,
+	const char			ref
+)
 {
 	t_out	*o = add_(b, k, tag, 2, 2);
 
-	if (o)
+	if (likely(o))
 		o->inl[0] = (uint8_t)ref;
 }
 
 static void	add_uint(
-	t_builder *b, const enum e_ifd k, const uint16_t tag, const uint16_t type,
-	const uint32_t v)
+	t_builder			*b,
+	const enum e_ifd	k,
+	const uint16_t		tag,
+	const uint16_t		type,
+	const uint32_t		v
+)
 {
 	t_out	*o = add_(b, k, tag, type, 1);
 
 	if (!o)
 		return ;
+
 	if (type == 1)
 		o->inl[0] = (uint8_t)v;
 	else if (type == 3)
@@ -137,10 +155,14 @@ static void	add_uint(
 		wr32(o->inl, v, b->little);
 }
 
-// n RATIONAL (type 5) or SRATIONAL (type 10, same bits once cast)
 static void	add_rational(
-	t_builder *b, const enum e_ifd k, const uint16_t tag, const uint16_t type,
-	const rational *r, const uint32_t n)
+	t_builder			*b,
+	const enum e_ifd	k,
+	const uint16_t		tag,
+	const uint16_t		type,
+	const rational		*r,
+	const uint32_t		n
+)
 {
 	t_out	*o = add_(b, k, tag, type, n);
 
@@ -152,14 +174,16 @@ static void	add_rational(
 }
 
 static void	add_coord(
-	t_builder *b, const uint16_t tag, const t_gps_coord *c)
+	t_builder			*b,
+	const uint16_t		tag,
+	const t_gps_coord	*c
+)
 {
 	const rational	r[3] = {c->degree, c->minute, c->second};
 
 	add_rational(b, IFD_GPS, tag, 5, r, 3);
 }
 
-// offsets that point inside the old TIFF: they would be wrong once rewritten
 static int	is_pointer_tag(
 	const uint16_t	tag
 )
@@ -230,7 +254,6 @@ static void	collect(
 		add_rational(b, IFD_GPS, 0x0007, 5, x->gps_time, 3);
 	add_ascii(b, IFD_GPS, 0x001D, x->gps_date);
 
-	/* tags scorpion does not decode, written back raw (same byte order) */
 	for (size_t i = 0; i < x->unknow_tag.length; i++)
 	{
 		const t_unknow_tag	*u = x->unknow_tag.data[i];
@@ -243,7 +266,6 @@ static void	collect(
 			o->ext = u->value;
 	}
 
-	/* sub-IFD pointers, their value is set once the layout is known */
 	if (b->ifd[IFD_EXIF].n)
 		add_uint(b, IFD_MAIN, 0x8769, 4, 0);
 	if (b->ifd[IFD_GPS].n)
@@ -258,7 +280,6 @@ static int	cmp_tag(
 	return ((int)((const t_out *)a)->tag - (int)((const t_out *)b)->tag);
 }
 
-// entry table + next-IFD offset + values that do not fit in 4 bytes (word aligned)
 static size_t	ifd_size(
 	const t_ifd_out	*ifd
 )
@@ -315,7 +336,6 @@ static void	emit_ifd(
 	// next IFD offset stays 0: IFD1 (thumbnail) is not kept
 }
 
-// t_exif -> TIFF bytes (header, IFD0, Exif IFD, GPS IFD)
 static uint8_t	*build_tiff(
 	const t_exif	*exif,
 	size_t			*len
@@ -382,7 +402,6 @@ static uint32_t	crc32_update(
 	return (crc);
 }
 
-// [start, end) = the EXIF APP1 to replace, or an empty range where to insert it
 static int	find_jpeg(
 	const uint8_t	*d,
 	const size_t	len,
@@ -400,31 +419,39 @@ static int	find_jpeg(
 
 		if (d[pos] != 0xFF)
 			return (EINVAL);
-		if (mk == 0xFF)	// fill byte
+
+		if (mk == 0xFF)
 		{
 			pos++;
 			continue ;
 		}
-		if (mk == 0xDA || mk == 0xD9)	// image data / end: no more metadata
+
+		if (mk == 0xDA || mk == 0xD9)
 			break ;
-		if (mk == 0x01 || (mk >= 0xD0 && mk <= 0xD7))	// markers without length
+
+		if (mk == 0x01 || (mk >= 0xD0 && mk <= 0xD7))
 		{
 			pos += 2;
 			continue ;
 		}
+
 		seg = (size_t)d[pos + 2] << 8 | d[pos + 3];
 		if (seg < 2 || seg > len - pos - 2)
 			return (EINVAL);
+
 		if (mk == 0xE1 && seg >= 8 && memcmp(d + pos + 4, "Exif\0\0", 6) == 0)
 		{
 			*start = pos;
 			*end = pos + 2 + seg;
 			return (0);
 		}
-		if (mk == 0xE0 && pos == insert)	// JFIF APP0 must stay first
+
+		if (mk == 0xE0 && pos == insert)
 			insert = pos + 2 + seg;
+
 		pos += 2 + seg;
 	}
+
 	*start = insert;
 	*end = insert;
 	return (0);
@@ -448,6 +475,7 @@ static int	find_png(
 
 		if (clen > len - pos - 12)
 			return (EINVAL);
+
 		if (memcmp(type, "eXIf", 4) == 0)
 		{
 			*start = pos;
@@ -456,18 +484,20 @@ static int	find_png(
 		}
 		if (!insert && (memcmp(type, "IDAT", 4) == 0 || memcmp(type, "IEND", 4) == 0))
 			insert = pos;
+
 		if (memcmp(type, "IEND", 4) == 0)
 			break ;
+
 		pos += 12 + clen;
 	}
 	if (!insert)
 		return (EINVAL);
+
 	*start = insert;
 	*end = insert;
 	return (0);
 }
 
-// new APP1 segment or eXIf chunk holding the TIFF
 static uint8_t	*build_block(
 	const int		png,
 	const uint8_t	*tiff,
@@ -480,10 +510,12 @@ static uint8_t	*build_block(
 
 	if (png ? tlen > 0x7FFFFFFF : tlen > JPEG_MAX_TIFF)
 		return (errno = EFBIG, NULL);
+
 	*blen = png ? 4 + 4 + tlen + 4 : 2 + 2 + 6 + tlen;
 	blk = mem_alloc(*blen);
 	if (unlikely(!blk))
 		return (errno = ENOMEM, NULL);
+
 	if (png)
 	{
 		wr32(blk, (uint32_t)tlen, 0);
@@ -500,6 +532,7 @@ static uint8_t	*build_block(
 		memcpy(blk + 4, "Exif\0\0", 6);
 		memcpy(blk + 10, tiff, tlen);
 	}
+
 	return (blk);
 }
 
@@ -512,8 +545,9 @@ static uint8_t	*read_file(
 	uint8_t	*data = NULL;
 	long	size;
 
-	if (!f)
+	if (unlikely(!f))
 		return (NULL);
+
 	if (fseek(f, 0, SEEK_END) == 0 && (size = ftell(f)) > 0 && fseek(f, 0, SEEK_SET) == 0)
 	{
 		data = mem_alloc((size_t)size);
@@ -527,12 +561,11 @@ static uint8_t	*read_file(
 	}
 	else
 		errno = EINVAL;
+
 	fclose(f);
 	return (data);
 }
 
-// write head + blk + tail to a temp file, then rename it over path:
-// the image is never left half written
 static int	replace_file(
 	const char		*path,
 	const uint8_t	*d,
@@ -550,18 +583,22 @@ static int	replace_file(
 
 	if (snprintf(tmp, sizeof(tmp), "%s.scorpion-tmp", path) >= (int)sizeof(tmp))
 		return (ENAMETOOLONG);
+
 	if (stat(path, &st) != 0)
 		return (errno);
+
 	f = fopen(tmp, "wb");
-	if (!f)
+	if (unlikely(!f))
 		return (errno);
 
 	ok = fwrite(d, 1, start, f) == start
 		&& fwrite(blk, 1, blen, f) == blen
 		&& fwrite(d + end, 1, len - end, f) == len - end;
+
 	ok = (fclose(f) == 0) && ok;
-	if (ok)
+	if (likely(ok))
 		ok = chmod(tmp, st.st_mode & 07777) == 0 && rename(tmp, path) == 0;
+
 	if (!ok)
 	{
 		const int	err = errno ? errno : EIO;
@@ -569,6 +606,7 @@ static int	replace_file(
 		unlink(tmp);
 		return (err);
 	}
+
 	return (0);
 }
 
@@ -606,16 +644,18 @@ int	write_exif(
 	png = len >= 8 && memcmp(data, PNG_MAGIC, 8) == 0;
 	if (!png && !(len >= 3 && memcmp(data, JPEG_MAGIC, 3) == 0))
 	{
-		err = ENOTSUP;	// only JPEG and PNG can hold EXIF
+		err = ENOTSUP;
 		goto end;
 	}
+
 	err = png ? find_png(data, len, &start, &end) : find_jpeg(data, len, &start, &end);
-	if (err)
+	if (unlikely(err))
 		goto end;
 
 	tiff = build_tiff(exif, &tlen);
 	if (tiff)
 		blk = build_block(png, tiff, tlen, &blen);
+
 	if (!blk)
 	{
 		err = errno ? errno : ENOMEM;

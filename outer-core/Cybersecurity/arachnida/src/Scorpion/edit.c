@@ -31,18 +31,19 @@ static int	parse_u32(
 	char			*end;
 	unsigned long	v;
 
-	if (**s < '0' || **s > '9')	// strtoul would also take spaces and '-'
+	if (**s < '0' || **s > '9')
 		return (0);
+
 	errno = 0;
 	v = strtoul(*s, &end, 10);
 	if (errno || v > UINT32_MAX)
 		return (0);
+
 	*out = (uint32_t)v;
 	*s = end;
 	return (1);
 }
 
-// "num" or "num/den" (den != 0)
 static int	parse_rat(
 	const char	**s,
 	rational	*r
@@ -50,6 +51,7 @@ static int	parse_rat(
 {
 	if (!parse_u32(s, &r->num))
 		return (0);
+
 	r->den = 1;
 	if (**s == '/')
 	{
@@ -60,7 +62,6 @@ static int	parse_rat(
 	return (1);
 }
 
-// n rationals separated by spaces and/or commas, nothing after
 static int	parse_rats(
 	const char		*s,
 	rational		*r,
@@ -90,9 +91,9 @@ static int	parse_srat(
 	const int	neg = (*s == '-');
 	rational	r;
 
-	if (!parse_rats(s + neg, &r, 1)
-		|| r.num > (uint32_t)INT32_MAX || r.den > (uint32_t)INT32_MAX)
+	if (!parse_rats(s + neg, &r, 1) || r.num > (uint32_t)INT32_MAX || r.den > (uint32_t)INT32_MAX)
 		return (0);
+
 	out->num = neg ? -(int32_t)r.num : (int32_t)r.num;
 	out->den = (int32_t)r.den;
 	return (1);
@@ -107,7 +108,6 @@ static int	parse_uint(
 	return (parse_u32(&s, out) && *s == '\0' && *out <= max);
 }
 
-// remove the raw copies of a tag (ifd < 0: from any IFD), return how many
 static size_t	drop_unknown(
 	t_exif			*x,
 	const uint16_t	tag,
@@ -116,12 +116,13 @@ static size_t	drop_unknown(
 {
 	size_t	n = 0;
 
-	for (size_t i = x->unknow_tag.length; i-- > 0;)	// backward: array_rm shifts
+	for (size_t i = x->unknow_tag.length; i-- > 0;)
 	{
 		t_unknow_tag	*u = x->unknow_tag.data[i];
 
 		if (u->tag != tag || (ifd >= 0 && (int)u->ifd != ifd))
 			continue ;
+
 		mem_free(u->value);
 		mem_free(u);
 		array_rm((void *)&x->unknow_tag, i);
@@ -148,6 +149,7 @@ static int	exif_set(
 
 		if (unlikely(!s))
 			return (ENOMEM);
+
 		mem_free(*(char **)slot);
 		*(char **)slot = s;
 		break ;
@@ -155,16 +157,19 @@ static int	exif_set(
 	case K_U8:
 		if (!parse_uint(value, UINT8_MAX, &v))
 			return (EINVAL);
+
 		*(uint8_t *)slot = (uint8_t)v;
 		break ;
 	case K_U16:
 		if (!parse_uint(value, UINT16_MAX, &v))
 			return (EINVAL);
+
 		*(uint16_t *)slot = (uint16_t)v;
 		break ;
 	case K_U32:
 		if (!parse_uint(value, UINT32_MAX, &v))
 			return (EINVAL);
+
 		*(uint32_t *)slot = v;
 		break ;
 	case K_RATIONAL:
@@ -173,6 +178,7 @@ static int	exif_set(
 
 		if (!parse_rats(value, &r, 1))
 			return (EINVAL);
+
 		*(rational *)slot = r;
 		break ;
 	}
@@ -182,6 +188,7 @@ static int	exif_set(
 
 		if (!parse_srat(value, &r))
 			return (EINVAL);
+
 		*(srational *)slot = r;
 		break ;
 	}
@@ -192,6 +199,7 @@ static int	exif_set(
 
 		if (!value[0] || value[1] || !strchr(allowed, c))
 			return (EINVAL);
+
 		((t_gps_coord *)slot)->ref = c;
 		break ;
 	}
@@ -201,6 +209,7 @@ static int	exif_set(
 
 		if (!parse_rats(value, r, 3))
 			return (EINVAL);
+
 		((t_gps_coord *)slot)->degree = r[0];
 		((t_gps_coord *)slot)->minute = r[1];
 		((t_gps_coord *)slot)->second = r[2];
@@ -212,18 +221,17 @@ static int	exif_set(
 
 		if (!parse_rats(value, r, 3))
 			return (EINVAL);
+
 		memcpy(slot, r, sizeof(r));
 		break ;
 	}
 	}
 
 	x->present |= d->flag;
-	// a raw copy (tag stored with an unexpected type) would be written twice
 	drop_unknown(x, d->tag, (int)d->ifd);
 	return (0);
 }
 
-// clear the field of d, return 1 if it was set
 static int	exif_unset(
 	t_exif			*x,
 	const t_tag_def	*d
@@ -247,8 +255,6 @@ static int	exif_unset(
 	return (drop_unknown(x, d->tag, (int)d->ifd) > 0 || found);
 }
 
-// tag name (case insensitive) or opcode ("0x010F", "271");
-// *def is NULL for an opcode scorpion does not decode
 static int	resolve_tag(
 	const char		*name,
 	const t_tag_def	**def,
@@ -261,12 +267,15 @@ static int	resolve_tag(
 	*def = exif_tag_lookup(name, strlen(name));
 	if (*def)
 		return (*tag = (*def)->tag, 1);
+
 	if (name[0] < '0' || name[0] > '9')
 		return (0);
+
 	errno = 0;
 	v = strtoul(name, &end, 0);
 	if (errno || *end || v > UINT16_MAX)
 		return (0);
+
 	*tag = (uint16_t)v;
 	*def = exif_tag_by_id(*tag);
 	return (1);
@@ -274,7 +283,6 @@ static int	resolve_tag(
 
 /* ----| Public     |----- */
 
-// set a supported tag, then rewrite the file (only if the value is valid)
 int	exif_edit(
 	const t_cli *const	cli,
 	const char *const	file
@@ -286,30 +294,38 @@ int	exif_edit(
 	int				err;
 
 	if (!resolve_tag(cli->name, &d, &tag))
-		return (fprintf(stderr, "scorpion: %s: unknown tag name\n", cli->name), EINVAL);
+	{
+		fprintf(stderr, "scorpion: %s: unknown tag name\n", cli->name);
+		return (EINVAL);
+	}
+
 	if (!d)
-		return (fprintf(stderr, "scorpion: 0x%04X: not decoded by scorpion, "
-				"it can only be deleted\n", tag), EINVAL);
+	{
+		fprintf(stderr, "scorpion: 0x%04X: not decoded by scorpion, ""it can only be deleted\n", tag);
+		return (EINVAL);
+	}
+
 	if (cli->verbose)
 		fprintf(stderr, "scorpion: %s: edit %s (0x%04X) = '%s'\n", file, d->name, d->tag, cli->value);
 
 	x = load_exif(file);
 	if (!x)
-		x = mem_alloc(sizeof(*x));	// no EXIF yet: write_exif will add one
+		x = mem_alloc(sizeof(*x));
+
 	if (unlikely(!x))
 		return (ENOMEM);
 
 	err = exif_set(x, d, cli->value);
 	if (err == EINVAL)
-		fprintf(stderr, "scorpion: %s: invalid value '%s' for %s (expected %s)\n",
-			file, cli->value, d->name, g_format[d->kind]);
+		fprintf(stderr, "scorpion: %s: invalid value '%s' for %s (expected %s)\n", file, cli->value, d->name, g_format[d->kind]);
+
 	else if (!err)
 		err = write_exif(x, file);
+
 	exif_free(x);
 	return (err);
 }
 
-// remove a tag (supported, or unknown given by opcode), then rewrite the file
 int	exif_delete(
 	const t_cli *const	cli,
 	const char *const	file
@@ -322,13 +338,20 @@ int	exif_delete(
 	int				err = 0;
 
 	if (!resolve_tag(cli->name, &d, &tag))
-		return (fprintf(stderr, "scorpion: %s: unknown tag name\n", cli->name), EINVAL);
+	{
+		fprintf(stderr, "scorpion: %s: unknown tag name\n", cli->name);
+		return ( EINVAL);
+	}
+
 	if (cli->verbose)
 		fprintf(stderr, "scorpion: %s: delete 0x%04X\n", file, tag);
 
 	x = load_exif(file);
 	if (!x)
-		return (fprintf(stderr, "scorpion: %s: no EXIF data\n", file), 1);
+	{
+		fprintf(stderr, "scorpion: %s: no EXIF data\n", file);
+		return ( 1);
+	}
 
 	found = d ? exif_unset(x, d) : drop_unknown(x, tag, -1) > 0;
 	if (!found)
@@ -338,6 +361,7 @@ int	exif_delete(
 	}
 	else
 		err = write_exif(x, file);
+
 	exif_free(x);
 	return (err);
 }

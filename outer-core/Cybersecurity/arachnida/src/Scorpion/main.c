@@ -46,8 +46,9 @@ int main(int argc, char const *argv[])
 			res = exif_delete(&cli, file);
 		else
 			res = exif_view(&cli, file);
+
 		if (res)
-			err = 1;	// keep going: one bad file must not hide the others
+			err = 1;
 	}
 
 	cli_free(&cli);

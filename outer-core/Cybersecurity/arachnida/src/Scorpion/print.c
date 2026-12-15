@@ -19,15 +19,13 @@
 
 /* ----| Internals  |----- */
 
-// genesis json_set reads the key AND the string value as printf formats:
-// always pass them through "%s" so a '%' in an EXIF string is safe
 static void	set_str(
 	JSON		*json,
 	const char	*field,
 	const char	*value
 )
 {
-	if (value)
+	if (likely(value))
 		json_set_string(json, "%s", "%s", field, value);
 }
 
@@ -89,8 +87,6 @@ static void	set_gps_time(
 	json_set(main, field, json, json_tok_obj);
 }
 
-// print one supported tag, from its field in t_exif (see tags.gperf);
-// d->name is used raw as key: table names never contain a %
 static void	set_tag(
 	JSON			*json,
 	const t_exif	*exif,
@@ -137,7 +133,6 @@ static void	set_tag(
 	}
 }
 
-// IFD then tag number: the order the tags have in the file
 static int	cmp_def(
 	const void	*a,
 	const void	*b
@@ -148,10 +143,10 @@ static int	cmp_def(
 
 	if (x->ifd != y->ifd)
 		return ((int)x->ifd - (int)y->ifd);
+
 	return ((int)x->tag - (int)y->tag);
 }
 
-// "0xTAG": "raw bytes in hex", cut after RAW_MAX bytes (MakerNote can be huge)
 static void	set_unknown(
 	JSON				*json,
 	const t_unknow_tag	*u
@@ -165,8 +160,10 @@ static void	set_unknown(
 	raw[0] = '\0';
 	for (size_t i = 0; i < u->size && i < RAW_MAX; i++)
 		len += (size_t)snprintf(raw + len, sizeof(raw) - len, i ? " %02x" : "%02x", u->value[i]);
+
 	if (u->size > RAW_MAX)
 		snprintf(raw + len, sizeof(raw) - len, " ... (%zu bytes)", u->size);
+
 	set_str(json, key, raw);
 }
 
@@ -178,7 +175,7 @@ void	print_exif(
 {
 	JSON			*json = NULL;
 	const t_tag_def	*tags;
-	const t_tag_def	*sorted[64];	// shortcut: fixed size, raise it past 64 supported tags
+	const t_tag_def	*sorted[64];
 	size_t			count;
 	size_t			n = 0;
 
@@ -194,11 +191,11 @@ void	print_exif(
 	for (size_t i = 0; i < count; i++)
 		if (tags[i].name[0] && n < sizeof(sorted) / sizeof(*sorted))
 			sorted[n++] = &tags[i];
+
 	qsort(sorted, n, sizeof(*sorted), cmp_def);
 	for (size_t i = 0; i < n; i++)
 		set_tag(json, exif, sorted[i]);
 
-	/* tags scorpion does not decode */
 	for (size_t i = 0; i < exif->unknow_tag.length; i++)
 		set_unknown(json, exif->unknow_tag.data[i]);
 

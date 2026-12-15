@@ -68,8 +68,6 @@ static t_args_parser	*setup_parser_(void)
 	return (parser);
 }
 
-// genesis: 1 value -> owned char *, n values -> owned char ** whose strings
-// belong to the parse output, so every path is copied before it is freed
 static int	take_files_(
 	t_cli *const	cli,
 	void			*val,
@@ -92,7 +90,6 @@ static int	take_files_(
 	return (err);
 }
 
-// a single owned value, or NULL
 static char	*get_one_(
 	t_args_output_parser *const	sub,
 	const char *const			name
