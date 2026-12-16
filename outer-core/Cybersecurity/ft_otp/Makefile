@@ -3,7 +3,7 @@ SRC		= ft_otp.py
 KEYHEX	= key.hex
 KEYFILE	= ft_otp.key
 
-all: hexa $(NAME)
+all: $(NAME)
 
 # the subject wants an executable named ft_otp: copy the script and make it runnable
 $(NAME): $(SRC)

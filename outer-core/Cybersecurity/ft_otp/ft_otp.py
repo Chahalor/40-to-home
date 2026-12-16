@@ -24,8 +24,8 @@ def hotp(
 
 	return (f"{code % 1_000_000:06d}")
 
-# generate the one time code (-k)
-def generate(
+# write the ft_otp.key file (-g)
+def store(
 	filename: str
 ) -> int:
 	key = None
@@ -34,6 +34,8 @@ def generate(
 
 		if len(raw) < MIN_KEY_LEN:
 			raise ValueError(f"the len of the key in {filename} must do at least {MIN_KEY_LEN} char")
+		elif len(raw) % 2 != 0:
+			raise ValueError(f"The len of the hexa key in {filename} must be a even number")
 		elif not all(c in string.hexdigits for c in raw):
 			raise ValueError(f"The key in {filename} must only be composed of hexadecimal")
 
@@ -48,9 +50,10 @@ def generate(
 
 	return 0
 
-# write the otp.key file (-g)
-def store(
-	filename: str
+# generate the one time code (-k)
+def generate(
+	filename: str,
+	outfile: str
 ) -> int:
 	secret = None
 
@@ -60,11 +63,15 @@ def store(
 		try:
 			secret = Fernet(MASTER_KEY).decrypt(token)
 		except InvalidToken as e:
-			raise ValueError("The key file has been changed, it has become invalid")
+			raise ValueError("invalid or corrupted key file")
 
 	counter = int(time.time()) // 30
 
-	print(hotp(secret, counter))
+	if outfile:
+		with open(outfile, "w") as f:
+			print(hotp(secret, counter), file=f)
+	else:
+		print(hotp(secret, counter))
 
 	return 0
 
@@ -74,21 +81,24 @@ def main() -> int:
 
 	group = parser.add_mutually_exclusive_group(required=True)
 
-	group.add_argument("-g", metavar="HEXFILE", help="Store the hex encrypted key in the ft_otp.key")
-	group.add_argument("-k", metavar="KEYFILE", help="generate a one time use password")
-	parser.add_argument("-o", metavar="OUTFILE", help="")
+	group.add_argument("-g",	metavar="HEXFILE", help="Store the hex encrypted key in the ft_otp.key")
+	group.add_argument("-k",	metavar="KEYFILE", help="generate a one time use password")
+	parser.add_argument("-o",	metavar="OUTFILE", help="the output file", required=False)
+
 	args = parser.parse_args()
 
-	if args.k:
-		return generate(args.k)
-	elif args.g:
+	if args.g:
+		if args.o:
+			OTP_KEY_FILE = args.o
 		return store(args.g)
+	elif args.k:
+		return generate(args.k, args.o or None)
 
 	return (1)
 
 if __name__ == "__main__":
 	try:
-		exit(main())
+		sys.exit(main())
 	except Exception as e:
 		print(f"ft_otp: error: {e}", file=sys.stderr)
-		exit(1)
+		sys.exit(1)
