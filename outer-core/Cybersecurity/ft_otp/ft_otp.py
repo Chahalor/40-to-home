@@ -1,15 +1,28 @@
 #!/usr/bin/env python3
 
 import argparse
-import sys
-import os
+import sys, os
 import string
 from cryptography.fernet import Fernet, InvalidToken
+import hmac, hashlib, struct, time
 
-MIN_KEY_LEN = 64
+MIN_KEY_LEN		= 64
 # generate with: python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key())"
-MASTER_KEY = b'KyaifavHXFTEFhp8n2zAwaiSqgYSCGmWt8sllXpZpp8='
-OTP_KEY_FILE = 'ft_otp.key'
+MASTER_KEY		= b'KyaifavHXFTEFhp8n2zAwaiSqgYSCGmWt8sllXpZpp8='
+OTP_KEY_FILE	= 'ft_otp.key'
+
+def hotp(
+	secret,
+	counter
+) -> str:
+	msg = struct.pack(">Q", counter)	# '>' -> big edian | Q -> integer
+
+	h = hmac.new(secret, msg, hashlib.sha1).digest()
+
+	offset = h[-1] & 0x0f
+	code = int.from_bytes(h[offset:offset + 4], "big") & 0x7fffffff
+
+	return (f"{code % 1_000_000:06d}")
 
 # generate the one time code (-k)
 def generate(
@@ -39,6 +52,20 @@ def generate(
 def store(
 	filename: str
 ) -> int:
+	secret = None
+
+	with open(filename, "rb") as f:
+		token = f.read().strip()
+
+		try:
+			secret = Fernet(MASTER_KEY).decrypt(token)
+		except InvalidToken as e:
+			raise ValueError("The key file has been changed, it has become invalid")
+
+	counter = int(time.time()) // 30
+
+	print(hotp(secret, counter))
+
 	return 0
 
 
@@ -49,6 +76,7 @@ def main() -> int:
 
 	group.add_argument("-g", metavar="HEXFILE", help="Store the hex encrypted key in the ft_otp.key")
 	group.add_argument("-k", metavar="KEYFILE", help="generate a one time use password")
+	parser.add_argument("-o", metavar="OUTFILE", help="")
 	args = parser.parse_args()
 
 	if args.k:
@@ -59,7 +87,8 @@ def main() -> int:
 	return (1)
 
 if __name__ == "__main__":
-	# try:
+	try:
 		exit(main())
-	# except Exception as e:
-	# 	print(f"ft_otp: error: {e}", file=sys.stderr)
+	except Exception as e:
+		print(f"ft_otp: error: {e}", file=sys.stderr)
+		exit(1)
