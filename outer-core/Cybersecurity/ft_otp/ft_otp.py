@@ -26,7 +26,8 @@ def hotp(
 
 # write the ft_otp.key file (-g)
 def store(
-	filename: str
+	filename: str,
+	outfile: str
 ) -> int:
 	key = None
 	with open(filename) as f:
@@ -42,11 +43,11 @@ def store(
 		key = bytes.fromhex(raw)
 
 	token = Fernet(MASTER_KEY).encrypt(key)
-	with open(OTP_KEY_FILE, "wb") as f:
+	with open(outfile, "wb") as f:
 		f.write(token)
-	os.chmod(OTP_KEY_FILE, 0o600)
+	os.chmod(outfile, 0o600)
 
-	print(f"key successfully stored in {OTP_KEY_FILE}")
+	print(f"key successfully stored in {outfile}")
 
 	return 0
 
@@ -62,7 +63,7 @@ def generate(
 
 		try:
 			secret = Fernet(MASTER_KEY).decrypt(token)
-		except InvalidToken as e:
+		except InvalidToken:
 			raise ValueError("invalid or corrupted key file")
 
 	counter = int(time.time()) // 30
@@ -88,9 +89,12 @@ def main() -> int:
 	args = parser.parse_args()
 
 	if args.g:
+		out = OTP_KEY_FILE;
+
 		if args.o:
-			OTP_KEY_FILE = args.o
-		return store(args.g)
+			out = args.o
+
+		return store(args.g, out)
 	elif args.k:
 		return generate(args.k, args.o or None)
 
