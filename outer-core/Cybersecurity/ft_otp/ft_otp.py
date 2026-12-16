@@ -2,52 +2,40 @@
 
 import argparse
 import sys
-
-import hmac, hashlib
-digest = hmac.new(secret_bytes, counter_bytes, hashlib.sha1).digest()  # 20 octets
-
-import struct, time
-counter_bytes = struct.pack(">Q", int(time.time()) // 30)
-
+import os
+import string
 from cryptography.fernet import Fernet, InvalidToken
 
-master = Fernet.generate_key()          # 32 octets base64, à garder quelque part
-f = Fernet(master)
-token = f.encrypt(secret_bytes)         # à écrire dans ft_otp.key
-secret_bytes = f.decrypt(token)         # lève InvalidToken si le fichier a été modifié
-
 MIN_KEY_LEN = 64
-MASTER_KEY = b"master key trust me"
+# generate with: python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key())"
+MASTER_KEY = b'KyaifavHXFTEFhp8n2zAwaiSqgYSCGmWt8sllXpZpp8='
+OTP_KEY_FILE = 'ft_otp.key'
 
-def encrypt(
-	key
-) -> None:
-	master = Fernet.generate_key()
-	f = Fernet(master)
-
-	with open("opt.key", "wb") as out:
-		out.write(f.encrypt(MASTER_KEY))
-
-
+# generate the one time code (-k)
 def generate(
 	filename: str
 ) -> int:
-	try:
-		key = None
-		with open(filename) as f:
-			raw = f.read().strip()
+	key = None
+	with open(filename) as f:
+		raw = f.read().strip()
 
-			if len(raw) < MIN_KEY_LEN:
-				raise ValueError(f"key must be {MIN_KEY_LEN} hexadecimal characters")
-			key = raw.fromhex(raw)
+		if len(raw) < MIN_KEY_LEN:
+			raise ValueError(f"the len of the key in {filename} must do at least {MIN_KEY_LEN} char")
+		elif not all(c in string.hexdigits for c in raw):
+			raise ValueError(f"The key in {filename} must only be composed of hexadecimal")
 
-	except Exception as e:
-		print(f"ft_otp: error: {e}", file=sys.stderr)
-		sys.exit(1)
+		key = bytes.fromhex(raw)
+
+	token = Fernet(MASTER_KEY).encrypt(key)
+	with open(OTP_KEY_FILE, "wb") as f:
+		f.write(token)
+	os.chmod(OTP_KEY_FILE, 0o600)
+
+	print(f"key successfully stored in {OTP_KEY_FILE}")
 
 	return 0
 
-
+# write the otp.key file (-g)
 def store(
 	filename: str
 ) -> int:
@@ -63,15 +51,15 @@ def main() -> int:
 	group.add_argument("-k", metavar="KEYFILE", help="generate a one time use password")
 	args = parser.parse_args()
 
-	if args.g:
-		return generate()
-	elif args.k:
-		return store()
-	else:
-		print("unsupported or missing option", where=stderr)
-		parser.print_help()
+	if args.k:
+		return generate(args.k)
+	elif args.g:
+		return store(args.g)
 
 	return (1)
 
 if __name__ == "__main__":
-	exit(main())
+	# try:
+		exit(main())
+	# except Exception as e:
+	# 	print(f"ft_otp: error: {e}", file=sys.stderr)
